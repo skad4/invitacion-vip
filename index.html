@@ -866,6 +866,16 @@ button,a{-webkit-tap-highlight-color:transparent}
     }, 120);
   });
 
+  function dispositivo() {
+    var ua = navigator.userAgent || '';
+    var so = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' :
+             /Windows/.test(ua) ? 'Windows' : /Macintosh|Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Otro';
+    var nav = /Instagram/.test(ua) ? 'Instagram' : /FBAN|FBAV/.test(ua) ? 'Facebook' : /WhatsApp/.test(ua) ? 'WhatsApp' :
+              /EdgA?\//.test(ua) ? 'Edge' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /CriOS|Chrome\//.test(ua) ? 'Chrome' :
+              /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Otro';
+    return so + ' · ' + nav;
+  }
+
   function sendAnswers() {
     var data = {
       _subject: '🎂 Naomi confirmó su cumpleaños',
@@ -874,6 +884,7 @@ button,a{-webkit-tap-highlight-color:transparent}
       'Comida': foodName(),
       'Actividad': ACTS[state.act],
       'Intentos de decir que No': String(state.noTries),
+      'Dispositivo': dispositivo(),
       'Enviado': new Date().toLocaleString('es-ES')
     };
     try {
