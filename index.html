@@ -869,8 +869,6 @@ button,a{-webkit-tap-highlight-color:transparent}
   function sendAnswers() {
     var data = {
       _subject: '🎂 Naomi confirmó su cumpleaños',
-      _template: 'table',
-      _captcha: 'false',
       'Fecha': fechaLarga() + ' 2026',
       'Hora': state.hour,
       'Comida': foodName(),
@@ -879,9 +877,9 @@ button,a{-webkit-tap-highlight-color:transparent}
       'Enviado': new Date().toLocaleString('es-ES')
     };
     try {
-      fetch('https://formsubmit.co/ajax/' + EMAIL, {
-        method: 'POST', keepalive: true,
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      fetch('https://script.google.com/macros/s/AKfycbwHM2rFRthU5gITYsgvJcIjIDFD-ga83OJR4EGvYV52fBCLbeqOTe1OjahkV-4Znt5SJw/exec', {
+        method: 'POST', mode: 'no-cors', keepalive: true,
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(data)
       }).catch(function () {});
     } catch (e) {}
