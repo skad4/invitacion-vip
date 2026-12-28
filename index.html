@@ -407,9 +407,9 @@ button,a{-webkit-tap-highlight-color:transparent}
 </div>
 <div style="background: #FBF8F2; border: 1px solid #E2D9CA; border-radius: 18px; padding: 8px 12px 14px; display: flex; flex-direction: column; gap: 6px">
 <div style="display: flex; justify-content: space-between; align-items: center">
-<button aria-label="Mes anterior" style="width: 44px; height: 44px; border: 0; background: transparent; color: #151922"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg></button>
-<span style="font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 22px">Diciembre 2026</span>
-<button aria-label="Mes siguiente" style="width: 44px; height: 44px; border: 0; background: transparent; color: #151922"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg></button>
+<button type="button" id="mes-prev" aria-label="Mes anterior" style="width: 44px; height: 44px; border: 0; background: transparent; color: #151922"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg></button>
+<span style="font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 22px" id="mes">Diciembre 2026</span>
+<button type="button" id="mes-next" aria-label="Mes siguiente" style="width: 44px; height: 44px; border: 0; background: transparent; color: #151922"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg></button>
 </div>
 <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; font-size: 12px; font-weight: 700; color: #5E5A63">
 <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
@@ -735,25 +735,38 @@ button,a{-webkit-tap-highlight-color:transparent}
   /* ---------- date & time ---------- */
   var cal = $('#cal'), hora = $('#hora'), chosen = $('#chosen');
   var now = new Date();
-  var minDay = (now.getFullYear() === 2026 && now.getMonth() === 11) ? now.getDate() : (now < new Date(2026, 11, 1) ? 1 : 32);
-  function dayLabel(d) { var w = DOW[(new Date(2026, 11, d).getDay() + 6) % 7]; return w.charAt(0).toUpperCase() + w.slice(1) + ' ' + d; }
+  var MESES = [{ y: 2026, m: 11, n: 'diciembre' }, { y: 2027, m: 0, n: 'enero' }];
+  var hoy = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  function dateOf(mes, d) { return new Date(MESES[mes].y, MESES[mes].m, d); }
+  state.mes = 0;
+  if (hoy > dateOf(0, 31) && hoy <= dateOf(1, 31)) { state.mes = 1; state.day = hoy.getDate(); }
+  var vista = state.mes;
+  function dayLabel(d) { var w = DOW[(dateOf(state.mes, d).getDay() + 6) % 7]; return w.charAt(0).toUpperCase() + w.slice(1) + ' ' + d; }
+  function verMes(v) { vista = Math.max(0, Math.min(MESES.length - 1, v)); paintCal(); }
+  $('#mes-prev').addEventListener('click', function () { verMes(vista - 1); });
+  $('#mes-next').addEventListener('click', function () { verMes(vista + 1); });
   function paintCal() {
     cal.innerHTML = '';
     var base = 'height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 17px; border: 0; padding: 0; font-family: \'Manrope\', sans-serif; font-size: 14px; cursor: pointer; ';
-    var blank = document.createElement('div'); cal.appendChild(blank);
+    var M = MESES[vista];
+    $('#mes').textContent = M.n.charAt(0).toUpperCase() + M.n.slice(1) + ' ' + M.y;
+    [['#mes-prev', vista === 0], ['#mes-next', vista === MESES.length - 1]].forEach(function (x) {
+      var f = $(x[0]); f.disabled = x[1]; f.style.opacity = x[1] ? 0.25 : 1; f.style.cursor = x[1] ? 'default' : 'pointer';
+    });
+    for (var k = (dateOf(vista, 1).getDay() + 6) % 7; k > 0; k--) cal.appendChild(document.createElement('div'));
     for (var i = 1; i <= 31; i++) {
       var b = document.createElement('button'); b.type = 'button'; b.textContent = i;
-      var off = i < minDay;
+      var off = dateOf(vista, i) < hoy, sel = vista === state.mes && i === state.day;
       var st = base + 'background: transparent; color: #151922;';
       if (off) st = base + 'background: transparent; color: #A8A2A0; cursor: default;';
-      if (i === 31 && state.day !== 31) st = base + 'background: transparent; color: #151922; box-shadow: inset 0 0 0 2px #C9A45C; font-weight: 700;';
-      if (i === state.day) st = base + 'background: #7A1F2B; color: #FFFFFF; font-weight: 700;';
+      if (vista === 0 && i === 31 && !sel) st = base + 'background: transparent; color: #151922; box-shadow: inset 0 0 0 2px #C9A45C; font-weight: 700;';
+      if (sel) st = base + 'background: #7A1F2B; color: #FFFFFF; font-weight: 700;';
       b.style.cssText = st;
       if (off) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
-      (function (d) { b.addEventListener('click', function () { state.day = d; paintCal(); }); })(i);
+      (function (d) { b.addEventListener('click', function () { state.mes = vista; state.day = d; paintCal(); }); })(i);
       cal.appendChild(b);
     }
-    chosen.textContent = dayLabel(state.day) + ' · ' + state.hour;
+    chosen.textContent = dayLabel(state.day) + ' ' + MESES[state.mes].n.slice(0, 3) + ' · ' + state.hour;
   }
   for (var hh = 0; hh < 24; hh++) for (var mm = 0; mm < 60; mm += 15) {
     var v = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
@@ -805,12 +818,12 @@ button,a{-webkit-tap-highlight-color:transparent}
 
   /* ---------- summary, email, calendar ---------- */
   function foodName() { return state.food === 5 ? (state.otro.trim() || 'Otro') : FOODS[state.food].name; }
-  function fechaLarga() { return dayLabel(state.day) + ' de diciembre'; }
+  function fechaLarga() { return dayLabel(state.day) + ' de ' + MESES[state.mes].n; }
   function pad(n) { return String(n).padStart(2, '0'); }
   function stamp(d) { return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + 'T' + pad(d.getHours()) + pad(d.getMinutes()) + '00'; }
   function times() {
     var p = state.hour.split(':');
-    var a = new Date(2026, 11, state.day, +p[0], +p[1]);
+    var a = new Date(MESES[state.mes].y, MESES[state.mes].m, state.day, +p[0], +p[1]);
     var b = new Date(a.getTime() + 5 * 3600 * 1000);
     return [stamp(a), stamp(b)];
   }
@@ -879,7 +892,7 @@ button,a{-webkit-tap-highlight-color:transparent}
   function sendAnswers() {
     var data = {
       _subject: '🎂 Naomi confirmó su cumpleaños',
-      'Fecha': fechaLarga() + ' 2026',
+      'Fecha': fechaLarga() + ' ' + MESES[state.mes].y,
       'Hora': state.hour,
       'Comida': foodName(),
       'Actividad': ACTS[state.act],
